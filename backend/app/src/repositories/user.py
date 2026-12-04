@@ -21,11 +21,11 @@ class UserRepository:
                     if cursor.fetchone():
                         return None
 
-                    # Insert user
+                    # Insert user โดยกำหนด project_id = 1
                     cursor.execute(
                         """
-                        INSERT INTO users (user_name, user_password)
-                        VALUES (%s, %s)
+                        INSERT INTO users (user_name, user_password, project_id)
+                        VALUES (%s, %s, 1)
                         RETURNING user_id, user_name, user_create_at
                         """,
                         (username, hashed_password)
@@ -33,6 +33,7 @@ class UserRepository:
                     user = cursor.fetchone()
                     connection.commit()
                     return user
+
         except Exception as e:
             logger.error(f"Insert user error: {str(e)}")
             raise

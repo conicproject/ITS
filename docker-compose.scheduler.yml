@@ -1,23 +1,26 @@
+#docker-compose.scheduler.yml
+
 services:
 
-  record_scheduler:
+  record_report_scheduler:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: record_scheduler
+    container_name: record_report_scheduler
     environment:
       - PYTHONPATH=/app
     env_file:
       - ./env/.env
     volumes:
       - ./backend/app:/app
+      - ./generated_reports:/app/generated_reports
     networks:
       - app-network
     restart: unless-stopped
     command:
       [
         "python",
-        "scheduler/worker_record_scheduler.py"
+        "scheduler/worker_record_report_scheduler.py"
       ]
 
   vehicle_scheduler:
@@ -39,9 +42,8 @@ services:
         "python",
         "scheduler/worker_vehicle_scheduler.py"
       ]
- 
+
 networks:
   app-network:
     external: true
     name: its_app-network
- 

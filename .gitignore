@@ -3,5 +3,12 @@
 **/*.py[cod]
 *.pyd
 
+# รายงาน PDF ที่ระบบสร้างเอง
+generated_reports/
+traffic_report_all_*.pdf
+
+# log
+*.log
+
 # VSCode settings
 .vscode/

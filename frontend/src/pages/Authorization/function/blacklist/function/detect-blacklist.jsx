@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Filter } from "../../../../../components/ui/Filter";
 import { MapSidebar } from "../../../../../components/ui/MapSidebar";
 import { FaTimes, FaFilter, FaChevronUp, FaChevronDown, FaChevronLeft, FaChevronRight } from "react-icons/fa";
@@ -10,6 +11,8 @@ const PAGE_SIZE = 10;
 const proxied = (url) => (url ? `/api/image-proxy?url=${encodeURIComponent(url)}` : null);
 
 function DetectBlacklist() {
+    const location = useLocation();
+
     const [violations, setViolations] = useState([]);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
@@ -110,6 +113,13 @@ function DetectBlacklist() {
         fetchViolations({ date: "today" }, 1);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
+
+    // เปิดรายละเอียดอัตโนมัติเมื่อมาจากการคลิก popup แจ้งเตือน
+    useEffect(() => {
+        const v = location.state?.violation;
+        if (v) setSelectedViolation(mapToViolation(v));
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [location.state]);
 
     useEffect(() => {
         document.body.style.overflow =

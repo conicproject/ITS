@@ -1,11 +1,4 @@
 # backend/app/src/utils/vehicle_alarm_mapper.py
-"""
-Maps a raw Artemis vehicle-pass record into a row tuple matching the
-`vehicle_alarm` Postgres table (same base columns as vehicle_pass, plus
-alarm/violation fields). One row is written per record regardless of
-whether an alarm actually fired - alarm_id/alarm_type/etc will simply be
-NULL for non-alarm records, so no data from vehicle_pass is lost.
-"""
 
 from src.utils.vehicle_pass_mapper import COLUMNS as BASE_COLUMNS, _build_field_dict, build_upsert_sql
 

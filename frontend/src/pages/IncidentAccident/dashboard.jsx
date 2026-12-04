@@ -1,818 +1,321 @@
 // src/pages/IncidentAccident/dashboard.jsx
 import React, { useState, useMemo } from "react";
-import {
-  FaLayerGroup,
-  FaBell,
-  FaSpinner,
-  FaCheckSquare,
-  FaCarCrash,
-  FaTools,
-  FaExclamationTriangle,
-  FaChartBar,
-  FaHistory,
-  FaTimes,
-  FaRoad,
-  FaFireAlt,
-} from "react-icons/fa";
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
-} from "chart.js";
-import { Bar } from "react-chartjs-2";
 
-// --- Imports Components ---
-import DateTimeDisplay from "../../components/ui/DateTimeDisplay";
-import IncidentMap from "../../components/ui/IncidentMap";
-import HotspotsPanel from "../../components/ui/HotspotsPanel";
-import IncidentTable from "../../components/ui/IncidentTable";
-// Import IncidentStats เข้ามาใช้งาน
-import IncidentStats from "../../components/ui/IncidentStats";
-
-// --- MOCK DATA SECTION ---
-
-const incidentData = [
-  // --- 1. ระบบเก็บและแสดงข้อมูลอุบัติเหตุ (สีแดง) ---
-  {
-    id: "AC-2025001",
-    type: "อุบัติเหตุ",
-    subtype: "crash",
-    location: "ถนนพหลโยธิน หน้าเซ็นทรัลลาดพร้าว",
-    datetime: "2025-02-03 08:15:00",
-    severity: "High",
-    status: "New",
-    cctv: true,
-    lat: 13.816,
-    lng: 100.561,
-    brand: "Honda",
-    color: "ดำ",
-    plate: "กข 1234",
-  },
-  {
-    id: "AC-2025002",
-    type: "อุบัติเหตุ",
-    subtype: "rollover",
-    location: "ทางพิเศษศรีรัช ช่วงทางลงอนุสาวรีย์ชัยฯ",
-    datetime: "2025-02-03 09:30:00",
-    severity: "High",
-    status: "Verified",
-    cctv: true,
-    lat: 13.766,
-    lng: 100.536,
-    brand: "Isuzu",
-    color: "ขาว",
-    plate: "ถน 999",
-  },
-  {
-    id: "AC-2025003",
-    type: "อุบัติเหตุ",
-    subtype: "breakdown",
-    location: "ถนนเพชรบุรีตัดใหม่ ใกล้แยกคลองตัน",
-    datetime: "2025-02-03 10:05:00",
-    severity: "Medium",
-    status: "In Progress",
-    cctv: false,
-    lat: 13.743,
-    lng: 100.598,
-    brand: "Toyota",
-    color: "เทา",
-    plate: "2กข 5566",
-  },
-
-  // --- 2. ระบบเก็บและแสดงข้อมูลสิ่งกีดขวางบนถนน (สีเหลือง) ---
-  {
-    id: "OB-2025001",
-    type: "สิ่งกีดขวาง",
-    subtype: "debris",
-    location: "ถนนพระราม 4 หน้าสวนลุมพินี",
-    datetime: "2025-02-03 07:45:00",
-    severity: "Low",
-    status: "Verified",
-    cctv: true,
-    lat: 13.729,
-    lng: 100.541,
-    brand: "-",
-    color: "-",
-    plate: "-",
-  },
-  {
-    id: "OB-2025002",
-    type: "สิ่งกีดขวาง",
-    subtype: "natural",
-    location: "ถนนสุขุมวิท ซอย 24 (ต้นไม้ล้มขวางทาง)",
-    datetime: "2025-02-03 11:20:00",
-    severity: "Medium",
-    status: "In Progress",
-    cctv: false,
-    lat: 13.731,
-    lng: 100.565,
-    brand: "-",
-    color: "-",
-    plate: "-",
-  },
-  {
-    id: "OB-2025003",
-    type: "สิ่งกีดขวาง",
-    subtype: "collapse",
-    location: "เขตก่อสร้างรถไฟฟ้า ถนนลาดพร้าว",
-    datetime: "2025-02-03 12:00:00",
-    severity: "High",
-    status: "New",
-    cctv: true,
-    lat: 13.785,
-    lng: 100.585,
-    brand: "-",
-    color: "-",
-    plate: "-",
-  },
-
-  // --- 3. ระบบเก็บและแสดงข้อมูลเหตุการณ์อันตรายพิเศษ (สีน้ำเงิน) ---
-  {
-    id: "HZ-2025001",
-    type: "อันตรายพิเศษ",
-    subtype: "fire",
-    location: "ชุมชนใกล้ถนนพระราม 3",
-    datetime: "2025-02-03 13:10:00",
-    severity: "High",
-    status: "New",
-    cctv: true,
-    lat: 13.697,
-    lng: 100.531,
-    brand: "-",
-    color: "-",
-    plate: "-",
-  },
-  {
-    id: "HZ-2025002",
-    type: "อันตรายพิเศษ",
-    subtype: "chemical",
-    location: "ถ.กาญจนาภิเษก ช่วงคลังสินค้า",
-    datetime: "2025-02-03 14:00:00",
-    severity: "High",
-    status: "In Progress",
-    cctv: true,
-    lat: 13.702,
-    lng: 100.412,
-    brand: "Truck",
-    color: "เหลือง",
-    plate: "80-xxxx",
-  },
-  {
-    id: "HZ-2025003",
-    type: "อันตรายพิเศษ",
-    subtype: "smoke",
-    location: "อุโมงค์ดินแดง (กลุ่มควันหนาแน่น)",
-    datetime: "2025-02-03 15:45:00",
-    severity: "Medium",
-    status: "Verified",
-    cctv: true,
-    lat: 13.762,
-    lng: 100.551,
-    brand: "-",
-    color: "-",
-    plate: "-",
-  },
-
-  // --- 4. ความผิดปกติของถนนและระบบกำกับจราจร (สีส้ม) ---
-  {
-    id: "RG-2025001",
-    type: "ความผิดปกติ",
-    subtype: "road_work",
-    location: "ถนนวิภาวดีรังสิต ขาออก กม. 18",
-    datetime: "2025-02-03 22:00:00",
-    severity: "Medium",
-    status: "Verified",
-    cctv: true,
-    lat: 13.832,
-    lng: 100.556,
-    brand: "-",
-    color: "-",
-    plate: "-",
-  },
-  {
-    id: "RG-2025002",
-    type: "ความผิดปกติ",
-    subtype: "traffic_light",
-    location: "แยกอโศก-มนตรี",
-    datetime: "2025-02-03 16:30:00",
-    severity: "Medium",
-    status: "In Progress",
-    cctv: true,
-    lat: 13.737,
-    lng: 100.56,
-    brand: "-",
-    color: "-",
-    plate: "-",
-  },
-  {
-    id: "RG-2025003",
-    type: "ความผิดปกติ",
-    subtype: "breakdown",
-    location: "บนสะพานพระราม 8 ขาเข้า",
-    datetime: "2025-02-03 17:15:00",
-    severity: "Low",
-    status: "New",
-    cctv: true,
-    lat: 13.769,
-    lng: 100.493,
-    brand: "Mazda",
-    color: "แดง",
-    plate: "3กย 789",
-  },
-
-  // --- ข้อมูลเพิ่มเติม ---
-  {
-    id: "AC-2025004",
-    type: "อุบัติเหตุ",
-    subtype: "crash",
-    location: "แยกปทุมวัน",
-    datetime: "2025-02-03 18:00:00",
-    severity: "Medium",
-    status: "In Progress",
-    cctv: true,
-    lat: 13.746,
-    lng: 100.53,
-    brand: "Bus",
-    color: "น้ำเงิน",
-    plate: "10-2233",
-  },
-  {
-    id: "OB-2025004",
-    type: "สิ่งกีดขวาง",
-    subtype: "debris",
-    location: "ถ.บรมราชชนนี",
-    datetime: "2025-02-03 18:30:00",
-    severity: "Low",
-    status: "Verified",
-    cctv: false,
-    lat: 13.785,
-    lng: 100.456,
-    brand: "-",
-    color: "-",
-    plate: "-",
-  },
-  {
-    id: "RG-2025004",
-    type: "ความผิดปกติ",
-    subtype: "road_work",
-    location: "ถ.รามคำแหง",
-    datetime: "2025-02-03 19:00:00",
-    severity: "Low",
-    status: "Verified",
-    cctv: true,
-    lat: 13.759,
-    lng: 100.615,
-    brand: "-",
-    color: "-",
-    plate: "-",
-  },
-  {
-    id: "HZ-2025004",
-    type: "อันตรายพิเศษ",
-    subtype: "fire",
-    location: "โกดังสินค้า ราษฎร์บูรณะ",
-    datetime: "2025-02-03 19:45:00",
-    severity: "High",
-    status: "New",
-    cctv: true,
-    lat: 13.682,
-    lng: 100.505,
-    brand: "-",
-    color: "-",
-    plate: "-",
-  },
-  {
-    id: "AC-2025005",
-    type: "อุบัติเหตุ",
-    subtype: "rollover",
-    location: "วงแหวนกาญจนา",
-    datetime: "2025-02-03 20:15:00",
-    severity: "High",
-    status: "In Progress",
-    cctv: false,
-    lat: 13.65,
-    lng: 100.43,
-    brand: "Truck",
-    color: "ส้ม",
-    plate: "70-xxxx",
-  },
-  {
-    id: "RG-2025005",
-    type: "ความผิดปกติ",
-    subtype: "traffic_light",
-    location: "แยกดินแดง",
-    datetime: "2025-02-03 20:45:00",
-    severity: "Medium",
-    status: "New",
-    cctv: true,
-    lat: 13.762,
-    lng: 100.54,
-    brand: "-",
-    color: "-",
-    plate: "-",
-  },
-  {
-    id: "OB-2025005",
-    type: "สิ่งกีดขวาง",
-    subtype: "natural",
-    location: "ถนนนครอินทร์",
-    datetime: "2025-02-03 21:00:00",
-    severity: "Low",
-    status: "Verified",
-    cctv: true,
-    lat: 13.827,
-    lng: 100.46,
-    brand: "-",
-    color: "-",
-    plate: "-",
-  },
-  {
-    id: "AC-2025006",
-    type: "อุบัติเหตุ",
-    subtype: "breakdown",
-    location: "ทางด่วนฉลองรัช",
-    datetime: "2025-02-03 21:30:00",
-    severity: "Low",
-    status: "In Progress",
-    cctv: true,
-    lat: 13.79,
-    lng: 100.605,
-    brand: "Nissan",
-    color: "น้ำเงิน",
-    plate: "1กข 4455",
-  },
-  {
-    id: "HZ-2025005",
-    type: "อันตรายพิเศษ",
-    subtype: "smoke",
-    location: "ถ.กิ่งแก้ว",
-    datetime: "2025-02-03 22:15:00",
-    severity: "Medium",
-    status: "Verified",
-    cctv: false,
-    lat: 13.655,
-    lng: 100.685,
-    brand: "-",
-    color: "-",
-    plate: "-",
-  },
-  {
-    id: "RG-2025006",
-    type: "ความผิดปกติ",
-    subtype: "road_work",
-    location: "ถ.สาทรใต้",
-    datetime: "2025-02-03 23:00:00",
-    severity: "Low",
-    status: "In Progress",
-    cctv: true,
-    lat: 13.722,
-    lng: 100.528,
-    brand: "-",
-    color: "-",
-    plate: "-",
-  },
-  {
-    id: "OB-2025006",
-    type: "สิ่งกีดขวาง",
-    subtype: "collapse",
-    location: "ถ.ประชาชื่น",
-    datetime: "2025-02-03 23:30:00",
-    severity: "High",
-    status: "New",
-    cctv: true,
-    lat: 13.82,
-    lng: 100.538,
-    brand: "-",
-    color: "-",
-    plate: "-",
-  },
-  {
-    id: "AC-2025007",
-    type: "อุบัติเหตุ",
-    subtype: "crash",
-    location: "แยกราชประสงค์",
-    datetime: "2025-02-04 00:15:00",
-    severity: "Medium",
-    status: "New",
-    cctv: true,
-    lat: 13.744,
-    lng: 100.54,
-    brand: "Taxi",
-    color: "เหลืองเขียว",
-    plate: "ทห 111",
-  },
-  {
-    id: "HZ-2025006",
-    type: "อันตรายพิเศษ",
-    subtype: "chemical",
-    location: "ท่าเรือคลองเตย",
-    datetime: "2025-02-04 01:00:00",
-    severity: "High",
-    status: "Verified",
-    cctv: true,
-    lat: 13.708,
-    lng: 100.575,
-    brand: "-",
-    color: "-",
-    plate: "-",
-  },
+/* ---------- ข้อมูลตัวอย่าง (เปลี่ยนเป็นข้อมูลจาก API) ---------- */
+const TYPES = [
+  { key: "accident", label: "อุบัติเหตุ", color: "#f5a524", icon: "⚠", total: 66, in: 32, out: 34 },
+  { key: "fall", label: "ของตกหล่น", color: "#f43f5e", icon: "▣", total: 27, in: 8, out: 19 },
+  { key: "person", label: "คนบนท้องถนน", color: "#10b981", icon: "🚶", total: 28, in: 16, out: 12 },
+  { key: "broken", label: "ยานพาหนะเสีย", color: "#eab308", icon: "🔧", total: 52, in: 30, out: 22 },
 ];
 
-const hotspotsData = [
-  {
-    rank: 1,
-    location: "แยกรัชโยธิน",
-    incidentCount: 15,
-    severityLevel: "Critical",
-    mostCommonType: "รถชน",
-    trend: "+20%",
-    activeIncidents: [
-      { id: "HZ-001", type: "รถชน" },
-      { id: "HZ-002", type: "รถชน" },
-    ],
-  },
-  {
-    rank: 2,
-    location: "สะพานตากสิน",
-    incidentCount: 12,
-    severityLevel: "High",
-    mostCommonType: "รถเสีย",
-    trend: "+5%",
-    activeIncidents: [{ id: "VH-003", type: "รถเสีย" }],
-  },
-  {
-    rank: 3,
-    location: "แยกศาลาแดง",
-    incidentCount: 8,
-    severityLevel: "Medium",
-    mostCommonType: "ฝ่าไฟแดง",
-    trend: "-10%",
-    activeIncidents: [],
-  },
+const HOURLY = {
+  accident: [0, 0, 4, 0, 4, 1, 0, 1, 2, 2, 7, 7, 4, 2, 2, 5, 3, 5, 2, 2, 1, 6, 0, 6],
+  fall: [0, 1, 2, 0, 0, 0, 0, 1, 1, 0, 0, 2, 0, 2, 0, 2, 3, 1, 3, 1, 0, 2, 1, 5],
+  person: [0, 0, 0, 1, 0, 1, 3, 1, 2, 3, 2, 0, 3, 0, 2, 1, 2, 0, 0, 0, 2, 0, 2, 3],
+  broken: [0, 0, 2, 0, 3, 3, 0, 1, 2, 2, 2, 4, 2, 2, 4, 2, 3, 1, 2, 9, 0, 0, 1, 5],
+};
+
+const HOTSPOTS = [
+  { name: "สุวินทวงศ์", count: 104 },
+  { name: "สีหบุราณุกิจ", count: 69 },
+  null,
+  null,
+  null,
 ];
 
-ChartJS.register(
-  CategoryScale,
-  LinearScale,
-  BarElement,
-  Title,
-  Tooltip,
-  Legend,
-);
+const MARKERS = [
+  { x: 30, y: 25 },
+  { x: 62, y: 60 },
+];
 
-// --- History Modal ---
-function HistoryModal({ hotspot, onClose }) {
-  if (!hotspot) return null;
+const RANK_COLORS = ["#dc2f2f", "#c2384f", "#7a2a4a", "#6b2845", "#5f2742"];
+
+/* ---------- กราฟเส้นแบบ SVG (ไม่ต้องติดตั้งไลบรารี) ---------- */
+const W = 1000, H = 260, PL = 44, PR = 16, PT = 12, PB = 34, YMAX = 9;
+const px = (i) => PL + (i * (W - PL - PR)) / 23;
+const py = (v) => PT + (1 - v / YMAX) * (H - PT - PB);
+
+function smoothPath(values) {
+  const pts = values.map((v, i) => [px(i), py(v)]);
+  const base = py(0);
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] || p2;
+    const c1y = Math.min(p1[1] + (p2[1] - p0[1]) / 6, base);
+    const c2y = Math.min(p2[1] - (p3[1] - p1[1]) / 6, base);
+    d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${c1y} ${p2[0] - (p3[0] - p1[0]) / 6},${c2y} ${p2[0]},${p2[1]}`;
+  }
+  return d;
+}
+
+function HourlyChart({ series }) {
+  const [hover, setHover] = useState(null);
+  const hours = Array.from({ length: 24 }, (_, i) => `${String(i + 1).padStart(2, "0")}:00`);
+
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-      <div className="w-full max-w-lg rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[85vh]">
-        <div className="bg-gray-50 px-4 py-3 border-b flex justify-between items-center sticky top-0">
-          <div>
-            <h3 className="text-lg font-bold text-gray-800">
-              {hotspot.location}
-            </h3>
-            <span className="text-xs text-gray-500">ประวัติเหตุการณ์</span>
-          </div>
-          <button onClick={onClose}>
-            <FaTimes className="text-gray-400 hover:text-red-500 text-xl" />
-          </button>
-        </div>
-        <div className="p-4 overflow-y-auto space-y-4">
-          {hotspot.history?.map((item, idx) => (
-            <div key={idx} className="flex gap-3 border-b pb-2 last:border-0">
-              <div
-                className={`w-2 h-full rounded-full ${item.type.includes("ชน") ? "bg-red-500" : "bg-blue-500"}`}
-              ></div>
-              <div>
-                <div className="font-bold text-sm">{item.type}</div>
-                <div className="text-xs text-gray-500">ID: {item.id}</div>
-              </div>
-            </div>
+    <div className="ia-chart">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="กราฟจำนวนเหตุการณ์รายชั่วโมง">
+        {Array.from({ length: YMAX + 1 }, (_, v) => (
+          <g key={v}>
+            <line x1={PL} x2={W - PR} y1={py(v)} y2={py(v)} className="ia-grid" />
+            <text x={PL - 10} y={py(v) + 3} textAnchor="end" className="ia-tick">{v}</text>
+          </g>
+        ))}
+        {hours.map((h, i) => (
+          <g key={h}>
+            <line x1={px(i)} x2={px(i)} y1={PT} y2={H - PB} className="ia-grid" />
+            <text x={px(i)} y={H - PB + 14} textAnchor="middle" className="ia-tick">{h}</text>
+          </g>
+        ))}
+        <text x={W / 2} y={H - 4} textAnchor="middle" className="ia-axis">เวลา (น.)</text>
+        <text transform={`translate(10 ${H / 2}) rotate(-90)`} textAnchor="middle" className="ia-axis">
+          จำนวนเหตุการณ์ (ครั้ง)
+        </text>
+
+        {hover !== null && (
+          <line x1={px(hover)} x2={px(hover)} y1={PT} y2={H - PB} className="ia-cursor" />
+        )}
+
+        {series.map((s) => (
+          <g key={s.key}>
+            <path d={smoothPath(HOURLY[s.key])} fill="none" stroke={s.color} strokeWidth="2" />
+            {HOURLY[s.key].map((v, i) => (
+              <circle key={i} cx={px(i)} cy={py(v)} r={hover === i ? 4.5 : 3}
+                fill="#0d1330" stroke={s.color} strokeWidth="1.6" />
+            ))}
+          </g>
+        ))}
+
+        {hours.map((h, i) => (
+          <rect key={h} x={px(i) - 20} y={PT} width="40" height={H - PT - PB} fill="transparent"
+            onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} />
+        ))}
+      </svg>
+
+      {hover !== null && (
+        <div className="ia-tip" style={{ left: `${(px(hover) / W) * 100}%` }}>
+          <b>{hours[hover]}</b>
+          {series.map((s) => (
+            <span key={s.key}>
+              <i style={{ background: s.color }} /> {s.label}: {HOURLY[s.key][hover]}
+            </span>
           ))}
         </div>
-      </div>
+      )}
     </div>
   );
 }
 
-// --- Main Dashboard ---
+/* ---------- หน้าหลัก ---------- */
 function IncidentAccidentDashboard() {
-  const [currentPage, setCurrentPage] = useState(1);
-  const [selectedHotspot, setSelectedHotspot] = useState(null);
+  const [eventType, setEventType] = useState("all");
+  const [hidden, setHidden] = useState([]); // series ที่ปิดจาก legend
 
-  // --- 1. Data Adapter (Updated Logic) ---
-  const incidents = useMemo(() => {
-    return incidentData.map((item) => {
-      // 1.1 จัด Category ให้ตรงกับ Prefix ของ ID และ Subtype ใน incidentData
-      let category = "อื่นๆ";
-
-      if (item.id.startsWith("AC")) {
-        category = item.subtype === "breakdown" ? "รถเสีย" : "อุบัติเหตุ";
-      } else if (item.id.startsWith("OB")) {
-        category = "สิ่งกีดขวาง";
-      } else if (item.id.startsWith("HZ")) {
-        category = "อันตราย";
-      } else if (item.id.startsWith("RG")) {
-        if (item.subtype === "breakdown") category = "รถเสีย";
-        else if (item.subtype === "road_work") category = "ก่อสร้าง";
-        else category = "จราจร";
-      }
-
-      // 1.2 สร้างข้อมูลยานพาหนะ (Vehicle Info)
-      let vehicleInfo = "-";
-
-      if (item.brand && item.brand !== "-") {
-        vehicleInfo = `${item.brand} ${item.color !== "-" ? item.color : ""} ${item.plate !== "-" ? "(" + item.plate + ")" : ""}`;
-      } else if (
-        item.subtype &&
-        (category === "รถเสีย" || category === "อุบัติเหตุ")
-      ) {
-        const parts = item.subtype.split("_");
-        if (parts.length > 1) {
-          const typeName = parts[1];
-          vehicleInfo = typeName.charAt(0).toUpperCase() + typeName.slice(1);
-        } else {
-          vehicleInfo =
-            item.subtype.charAt(0).toUpperCase() + item.subtype.slice(1);
-        }
-      }
-
-      return {
-        ...item,
-        type: item.type,
-        category: category,
-        subtype: item.subtype,
-        datetime: item.datetime,
-        vehicle: vehicleInfo,
-        displayStatus:
-          item.status === "New"
-            ? "New"
-            : item.status === "Closed"
-              ? "Closed"
-              : "In-Process",
-      };
-    });
-  }, []);
-
-  const hotspots = useMemo(() => {
-    return hotspotsData.map((h) => ({
-      ...h,
-      count: h.incidentCount,
-      level:
-        h.severityLevel === "Critical"
-          ? "วิกฤต"
-          : h.severityLevel === "High"
-            ? "สูง"
-            : "กลาง",
-      detail: `${h.mostCommonType} (${h.trend})`,
-      history: h.activeIncidents.map((inc) => ({
-        id: inc.id,
-        type: inc.type,
-        status: "Active",
-      })),
-    }));
-  }, []);
-
-  // --- Stats Calculation สำหรับ Section 2 (Categorization Counts) ---
-  const statCounts = useMemo(() => {
-    return {
-      accident: incidents.filter(
-        (i) => i.category === "อุบัติเหตุ" || i.category === "อันตราย",
-      ).length,
-      breakdown: incidents.filter((i) => i.category === "รถเสีย").length,
-      obstruction: incidents.filter((i) => i.category === "สิ่งกีดขวาง").length,
-      traffic: incidents.filter(
-        (i) => i.category === "จราจร" || i.category === "ก่อสร้าง",
-      ).length,
-    };
-  }, [incidents]);
-
-  // --- Chart Config ---
-  const chartData = {
-    labels: Array.from(
-      { length: 12 },
-      (_, i) => `${(i * 2).toString().padStart(2, "0")}:00`,
-    ),
-    datasets: [
-      {
-        label: "New",
-        data: [2, 4, 1, 5, 2, 3, 6, 4, 2, 1, 3, 2],
-        backgroundColor: "#EF4444",
-        borderRadius: 4,
-      },
-      {
-        label: "Resolved",
-        data: [1, 3, 2, 4, 3, 4, 5, 3, 3, 2, 4, 3],
-        backgroundColor: "#10B981",
-        borderRadius: 4,
-      },
-    ],
-  };
-
-  const chartOptions = {
-    responsive: true,
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        position: "top",
-        align: "end",
-        labels: { boxWidth: 10, usePointStyle: true },
-      },
-    },
-    scales: {
-      x: { grid: { display: false } },
-      y: { grid: { borderDash: [4, 4] } },
-    },
-  };
-
-  // --- Reusable Stat Card Component (ใช้เฉพาะ Section 2 แล้ว) ---
-  const StatCard = ({
-    title,
-    count,
-    icon: Icon,
-    colorClass,
-    bgClass,
-    borderClass,
-  }) => (
-    <div
-      className={`p-4 rounded-xl shadow-sm border ${bgClass} ${borderClass} flex items-center justify-between transition-transform hover:scale-[1.02] duration-200`}
-    >
-      <div className="flex flex-col">
-        <span className="text-gray-500 text-xs font-bold uppercase tracking-wider mb-1">
-          {title}
-        </span>
-        <span className={`text-2xl font-bold ${colorClass}`}>{count}</span>
-      </div>
-      <div
-        className={`w-12 h-12 rounded-full flex items-center justify-center text-xl ${colorClass} shadow-sm`}
-      >
-        <Icon />
-      </div>
-    </div>
+  const visible = useMemo(
+    () =>
+      TYPES.filter(
+        (t) => (eventType === "all" || t.key === eventType) && !hidden.includes(t.key)
+      ),
+    [eventType, hidden]
   );
+
+  const toggleSeries = (key) =>
+    setHidden((h) => (h.includes(key) ? h.filter((k) => k !== key) : [...h, key]));
 
   return (
-    <div className="h-screen overflow-y-auto w-full p-4 md:p-6 font-sans text-gray-800 pb-20">
-      <HistoryModal
-        hotspot={selectedHotspot}
-        onClose={() => setSelectedHotspot(null)}
-      />
+    <div className="fix-function-page-y-auto ia-root">
+      <style>{css}</style>
 
-      {/* --- Header --- */}
-      <div className="flex flex-col md:flex-row justify-between items-center gap-4 p-4 rounded-xl shadow-sm border mb-6">
-        <div className="flex items-center gap-3">
-          <span className="text-red-600 bg-red-50 p-2 rounded-lg">
-            <FaCarCrash className="w-6 h-6" />
-          </span>
-          <div>
-            <h1 className="text-xl md:text-2xl font-bold text-slate-800">
-              Traffic Incident
-            </h1>
-            <p className="text-xs text-slate-500">
-              Real-time Monitoring Dashboard
-            </p>
+      {/* การ์ดสรุป */}
+      <section className="ia-stats">
+        {TYPES.map((t) => (
+          <div
+            key={t.key}
+            className="ia-stat"
+            style={{ "--c": t.color, opacity: eventType === "all" || eventType === t.key ? 1 : 0.45 }}
+          >
+            <div className="ia-stat-head">
+              <span className="ia-ico">{t.icon}</span>
+              <span>{t.label}</span>
+            </div>
+            <div className="ia-stat-num">{t.total}</div>
+            <div className="ia-stat-io">
+              <div><small>ขาเข้า</small><b className="ia-up">▲ {t.in}</b></div>
+              <div><small>ขาออก</small><b className="ia-down">▼ {t.out}</b></div>
+            </div>
+            <div className="ia-stat-bar" />
           </div>
-        </div>
-        <DateTimeDisplay />
-      </div>
+        ))}
+      </section>
 
-      {/* --- Section 1: สถานะการดำเนินการ (Operational Status) นำ IncidentStats มาใช้ --- */}
-      <div className="mb-6">
-        <h3 className="font-bold text-gray-800 flex items-center gap-2 mb-3 text-sm md:text-base">
-          <FaLayerGroup className="text-blue-500" /> สถานะการดำเนินการ
-          (Operational Status)
-        </h3>
-        
-        {/* เรียกใช้ Component ที่แยกไว้ */}
-        <IncidentStats incidents={incidents} />
-
-      </div>
-
-      {/* --- Section 2: จำแนกตามประเภท (Categorization) --- */}
-      <div className="mb-6">
-        <h3 className="font-bold text-gray-800 flex items-center gap-2 mb-3 text-sm md:text-base">
-          <FaCheckSquare className="text-indigo-500" /> จำแนกตามประเภท
-          (Categorization)
-        </h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <StatCard
-            title="อุบัติเหตุ / อันตราย"
-            count={statCounts.accident}
-            icon={FaCarCrash}
-            colorClass="text-purple-600"
-            bgClass="bg-purple-50"
-            borderClass="border-purple-200"
-          />
-          <StatCard
-            title="ยานพาหนะขัดข้อง"
-            count={statCounts.breakdown}
-            icon={FaTools}
-            colorClass="text-orange-600"
-            bgClass="bg-orange-50"
-            borderClass="border-orange-200"
-          />
-          <StatCard
-            title="สิ่งกีดขวาง / ภัยธรรมชาติ"
-            count={statCounts.obstruction}
-            icon={FaExclamationTriangle}
-            colorClass="text-yellow-600"
-            bgClass="bg-yellow-50"
-            borderClass="border-yellow-200"
-          />
-          <StatCard
-            title="จราจร / กิจกรรม / ก่อสร้าง"
-            count={statCounts.traffic}
-            icon={FaRoad}
-            colorClass="text-blue-600"
-            bgClass="bg-blue-50"
-            borderClass="border-blue-200"
-          />
-        </div>
-      </div>
-
-      {/* --- Section 3: Map & Hotspots --- */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        <div className="lg:col-span-2 rounded-xl shadow-sm border border-gray-200 overflow-hidden h-[500px] relative z-0">
-          <IncidentMap
-            incidents={incidents}
-            mapCenter={[13.78, 100.56]}
-            zoom={11}
-          />
-        </div>
-        <div className="lg:col-span-1 h-[500px]">
-          <HotspotsPanel
-            hotspots={hotspots}
-            onHotspotClick={setSelectedHotspot}
-          />
-        </div>
-      </div>
-
-      {/* --- Section 4: Graphs & Table --- */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Graph */}
-        <div className="lg:col-span-2 rounded-xl shadow-sm p-6 border border-gray-200 h-[350px]">
-          <div className="flex items-center gap-2 mb-4">
-            <FaChartBar className="text-blue-500" />
-            <h3 className="font-semibold text-gray-800">
-              แนวโน้มเหตุการณ์ (24 ชม.)
-            </h3>
+      {/* แผนที่ + จุดเสี่ยง */}
+      <section className="ia-mid">
+        <div className="ia-panel ia-map-wrap">
+          <div className="ia-head">
+            <h2>แผนที่ตำแหน่งเหตุการณ์</h2>
+            <p>จุดติดตั้งกล้อง</p>
           </div>
-          <div className="h-[250px] w-full">
-            <Bar data={chartData} options={chartOptions} />
-          </div>
-        </div>
-
-        {/* Traffic List */}
-        <div className="lg:col-span-1 rounded-xl shadow-sm p-6 border border-gray-200 h-[350px] overflow-y-auto">
-          <h3 className="font-semibold text-gray-800 mb-4 flex items-center gap-2">
-            <FaRoad className="text-gray-400" /> สภาพจราจร (เส้นทางหลัก)
-          </h3>
-          <div className="space-y-4">
-            {[
-              { n: "พหลโยธิน", s: 35, m: 80, c: "bg-yellow-500", t: "ชะลอตัว" },
-              {
-                n: "วิภาวดีรังสิต",
-                s: 70,
-                m: 100,
-                c: "bg-green-500",
-                t: "คล่องตัว",
-              },
-              { n: "ลาดพร้าว", s: 15, m: 60, c: "bg-red-600", t: "ติดขัดมาก" },
-              { n: "สุขุมวิท", s: 20, m: 60, c: "bg-red-500", t: "ติดขัด" },
-            ].map((r, i) => (
-              <div key={i} className="group">
-                <div className="flex justify-between text-sm mb-1">
-                  <span className="font-medium text-gray-700">{r.n}</span>
-                  <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
-                    {r.t} ({r.s} km/h)
-                  </span>
-                </div>
-                <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
-                  <div
-                    className={`h-full ${r.c} rounded-full transition-all duration-500 group-hover:opacity-80`}
-                    style={{ width: `${(r.s / r.m) * 100}%` }}
-                  ></div>
-                </div>
+          <div className="ia-map">
+            {/* TODO: แทนที่ด้วยแผนที่จริง เช่น react-leaflet */}
+            {MARKERS.map((m, i) => (
+              <div key={i} className="ia-marker" style={{ left: `${m.x}%`, top: `${m.y}%` }}>
+                <span />
               </div>
             ))}
+            <div className="ia-zoom">
+              <button aria-label="ซูมเข้า">+</button>
+              <button aria-label="ซูมออก">−</button>
+            </div>
           </div>
         </div>
 
-        {/* Table */}
-        <div className="lg:col-span-3">
-          <IncidentTable
-            incidents={incidents}
-            currentPage={currentPage}
-            onPageChange={setCurrentPage}
-          />
+        <div className="ia-side">
+          <label className="ia-label" htmlFor="ia-type">ประเภทเหตุการณ์</label>
+          <div className="ia-select">
+            <span className="ia-pin">⌖</span>
+            <select id="ia-type" value={eventType} onChange={(e) => setEventType(e.target.value)}>
+              <option value="all">ทั้งหมด</option>
+              {TYPES.map((t) => (
+                <option key={t.key} value={t.key}>{t.label}</option>
+              ))}
+            </select>
+            <span className="ia-chev">⌄</span>
+          </div>
+
+          <div className="ia-panel ia-risk">
+            <div className="ia-risk-head">
+              <span className="ia-warn">⚠</span>
+              <h2>จุดเสี่ยง</h2>
+            </div>
+            <ol>
+              {HOTSPOTS.map((h, i) => (
+                <li key={i}>
+                  <span className="ia-rank" style={{ background: RANK_COLORS[i] }}>{i + 1}</span>
+                  <div>
+                    <strong>{h ? h.name : "-"}</strong>
+                    <small>▥ ความถี่ : {h ? `${h.count} ครั้ง` : "-"}</small>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
-      </div>
+      </section>
+
+      {/* กราฟรายชั่วโมง */}
+      <section className="ia-panel ia-chart-wrap">
+        <div className="ia-head">
+          <h2>จำนวนเหตุการณ์รายชั่วโมง</h2>
+          <p>แยกตามประเภทเหตุการณ์ · 01:00–24:00</p>
+        </div>
+        <div className="ia-legend">
+          {TYPES.map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => toggleSeries(t.key)}
+              className={hidden.includes(t.key) ? "off" : ""}
+            >
+              <i style={{ borderColor: t.color }} /> {t.label}
+            </button>
+          ))}
+        </div>
+        <div className="ia-scroll">
+          <HourlyChart series={visible} />
+        </div>
+      </section>
     </div>
   );
 }
-
 export default IncidentAccidentDashboard;
+
+/* ---------- styles ---------- */
+const css = `
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap');
+.ia-root{--line:#222d57;--muted:#8b95b8;padding:8px;color:#e8ecfa;
+  font-family:'Noto Sans Thai',system-ui,sans-serif;font-size:14px;
+  background:radial-gradient(1200px 600px at 10% -10%,#16225a55,transparent),#0a0f24}
+.ia-root *{box-sizing:border-box}
+.ia-panel{background:linear-gradient(180deg,#121b3d,#0f1736);border:1px solid var(--line);border-radius:16px}
+
+/* stats */
+.ia-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.ia-stat{position:relative;overflow:hidden;padding:16px 20px 14px;border-radius:16px;border:1px solid var(--line);
+  background:linear-gradient(180deg,#141c45,#0e1536);transition:opacity .2s}
+.ia-stat::after{content:"";position:absolute;right:-30px;top:-30px;width:140px;height:140px;border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--c) 20%,transparent),transparent 70%)}
+.ia-stat-head{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;color:#c9d1ee}
+.ia-ico{width:30px;height:30px;display:grid;place-items:center;border-radius:8px;font-size:14px;color:var(--c);
+  background:color-mix(in srgb,var(--c) 18%,transparent)}
+.ia-stat-num{font-size:30px;font-weight:700;margin:8px 0 4px}
+.ia-stat-io{display:flex;gap:22px}
+.ia-stat-io small{display:block;font-size:10px;color:var(--muted)}
+.ia-stat-io b{font-size:14px}
+.ia-up{color:#10d9a0}.ia-down{color:#ff9f43}
+.ia-stat-bar{height:2px;margin-top:12px;background:var(--c);border-radius:2px}
+
+/* mid */
+.ia-mid{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-bottom:14px}
+.ia-head{padding:12px 18px;border-bottom:1px solid var(--line)}
+.ia-head h2{margin:0;font-size:15px;font-weight:700}
+.ia-head p{margin:2px 0 0;font-size:10px;color:var(--muted)}
+.ia-map-wrap{overflow:hidden;display:flex;flex-direction:column;min-height:470px}
+.ia-map-wrap .ia-head{border-bottom:1px solid #fff}
+.ia-map{position:relative;flex:1;background:#262626;
+  background-image:linear-gradient(#ffffff0d 1px,transparent 1px),linear-gradient(90deg,#ffffff0d 1px,transparent 1px);
+  background-size:48px 48px}
+.ia-marker{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid #1a6b5f;
+  display:grid;place-items:center;background:#1a3d3dcc}
+.ia-marker span{width:24px;height:24px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#35b6ff;border:2px solid #fff}
+.ia-zoom{position:absolute;right:10px;bottom:20px;display:flex;flex-direction:column;border-radius:4px;overflow:hidden}
+.ia-zoom button{width:28px;height:28px;border:0;background:#fff;color:#000;font-size:18px;cursor:pointer}
+.ia-zoom button+button{border-top:1px solid #ccc}
+
+.ia-side{display:flex;flex-direction:column;gap:6px}
+.ia-label{font-size:10px;color:var(--muted)}
+.ia-select{position:relative;display:flex;align-items:center;height:42px;padding-left:14px;border-radius:12px;
+  border:1px solid var(--line);background:#0d1534}
+.ia-select:focus-within{border-color:#4f7cff}
+.ia-pin{color:#5aa9ff;margin-right:8px}
+.ia-select select{appearance:none;flex:1;height:100%;background:transparent;border:0;outline:0;color:#e8ecfa;
+  font:inherit;font-weight:600;font-size:12px;cursor:pointer;padding-right:34px}
+.ia-select option{background:#0d1534}
+.ia-chev{position:absolute;right:14px;top:7px;color:var(--muted);pointer-events:none}
+
+.ia-risk{flex:1;overflow:hidden;margin-top:8px;background:linear-gradient(180deg,#141a3c,#0f1534)}
+.ia-risk-head{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#2a1a33;border-bottom:1px solid var(--line)}
+.ia-risk-head h2{margin:0;font-size:20px;font-weight:700;color:#ffd7dc}
+.ia-warn{width:30px;height:30px;display:grid;place-items:center;border-radius:6px;background:#e0302f;color:#fff;font-size:18px}
+.ia-risk ol{list-style:none;margin:0;padding:12px 18px}
+.ia-risk li{display:flex;align-items:center;gap:14px;height:64px}
+.ia-rank{width:41px;height:41px;display:grid;place-items:center;border-radius:10px;font-size:20px;font-weight:700;color:#fff}
+.ia-risk strong{display:block;font-size:14px}
+.ia-risk small{font-size:10px;color:var(--muted)}
+
+/* chart */
+.ia-chart-wrap{padding-bottom:12px}
+.ia-legend{display:flex;justify-content:center;flex-wrap:wrap;gap:14px;padding:12px 0 0}
+.ia-legend button{display:flex;align-items:center;gap:6px;background:none;border:0;cursor:pointer;
+  color:#aab3d4;font:inherit;font-size:10px;font-weight:600}
+.ia-legend button.off{opacity:.35;text-decoration:line-through}
+.ia-legend i{width:14px;height:14px;border:2px solid;border-radius:50%}
+.ia-scroll{overflow-x:auto;padding:0 12px}
+.ia-chart{position:relative;min-width:720px}
+.ia-chart svg{width:100%;height:auto;display:block}
+.ia-grid{stroke:#ffffff10;stroke-width:1}
+.ia-cursor{stroke:#ffffff40;stroke-dasharray:3 3}
+.ia-tick{fill:#8b95b8;font-size:8px}
+.ia-axis{fill:#8b95b8;font-size:8px}
+.ia-tip{position:absolute;top:8px;transform:translateX(12px);display:flex;flex-direction:column;gap:3px;
+  padding:8px 10px;border-radius:8px;background:#0b1120;border:1px solid var(--line);font-size:11px;pointer-events:none;white-space:nowrap}
+.ia-tip i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+
+@media (max-width:1100px){
+  .ia-stats{grid-template-columns:repeat(2,1fr)}
+  .ia-mid{grid-template-columns:1fr}
+}
+`;

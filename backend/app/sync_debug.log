@@ -5928,3 +5928,12 @@
 2026-08-19 05:09:03,372 | INFO | ============================================================
 2026-08-19 05:09:03,372 | INFO | ############################################################
 2026-08-19 05:09:03,372 | INFO | 🎉 ALL DONE — days processed: 1/1 | total success: 288 | total failed: 0
+2026-09-14 15:25:58,699 | INFO | 🚀 Initializing DataVehicleRepository...
+2026-09-14 15:25:58,732 | INFO | ⏭️ extract_data not ready yet, using default last_time
+2026-09-14 15:25:58,732 | INFO | 🕓 Initial last_time = 2026-09-14 15:20:58.732475
+2026-09-14 17:37:55,781 | INFO | 🚀 Initializing DataVehicleRepository...
+2026-09-14 17:37:55,915 | INFO | ⏭️ extract_data not ready yet, using default last_time
+2026-09-14 17:37:55,916 | INFO | 🕓 Initial last_time = 2026-09-14 17:32:55.916259
+2026-09-14 17:38:13,706 | INFO | 🚀 Initializing DataVehicleRepository...
+2026-09-14 17:38:13,744 | INFO | ⏭️ extract_data not ready yet, using default last_time
+2026-09-14 17:38:13,744 | INFO | 🕓 Initial last_time = 2026-09-14 17:33:13.744417

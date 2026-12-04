@@ -1,204 +1,438 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import {
+  Search,
+  Trash2,
+  Loader2,
+  ShieldCheck,
+  X,
+  CheckCircle2,
+  AlertCircle,
+  Inbox,
+} from 'lucide-react';
 import apiClient from "../../../../../service/client";
 
-function ManageBlacklist() {
-  const [plateNumber, setPlateNumber] = useState('');
-  const [province, setProvince]       = useState('');
-  const [color, setColor]             = useState('');
-  const [vehicleType, setVehicleType] = useState('');
-  const [listType, setListType]       = useState('blacklist');
-  const [note, setNote]               = useState('');
-  const [loading, setLoading]         = useState(false);
-  const [fetching, setFetching]       = useState(false);
-  const [records, setRecords]         = useState([]);
+// ── Theme tokens — matches src/pages/Login.jsx (ITS Command / SMART TRAFFIC) ──
+const theme = {
+  pageBg:
+    "linear-gradient(rgba(8, 13, 28, 0.97), rgba(8, 13, 28, 0.99)), radial-gradient(circle at 20% 10%, rgba(59, 91, 219, 0.12), transparent 40%)",
+  cardBg: "linear-gradient(rgba(10, 17, 35, 0.85), rgba(8, 13, 28, 0.92))",
+  cardBorder: "1px solid rgba(255, 255, 255, 0.07)",
+  cardShadow: "0 20px 50px rgba(0, 0, 0, 0.45)",
+  inputBorder: "1px solid rgba(255, 255, 255, 0.15)",
+  cyan: "rgb(56, 189, 248)",
+  cyanSoft: "rgb(125, 211, 252)",
+  brandGradient: "linear-gradient(135deg, #7C93F5 0%, #4F6DE0 50%, #3B5BDB 100%)",
+};
 
-  // ── Fetch all records from DB ────────────────────────────────────────────────
-  const fetchBlacklist = async () => {
-    try {
-      setFetching(true);
-      const response = await apiClient.get('/api/get_blacklist');
-      setRecords(response.data);
-    } catch (error) {
-      console.error('Fetch blacklist error:', error);
-    } finally {
-      setFetching(false);
-    }
-  };
+// ── Small reusable pieces ─────────────────────────────────────────────────────
 
+function Toast({ toast, onClose }) {
   useEffect(() => {
-    fetchBlacklist();
-  }, []);
+    if (!toast) return;
+    const t = setTimeout(onClose, 3000);
+    return () => clearTimeout(t);
+  }, [toast, onClose]);
 
-  // ── Insert ───────────────────────────────────────────────────────────────────
-  const handleAdd = async () => {
-    if (!plateNumber || !province || !color || !vehicleType) {
-      alert('กรุณากรอกข้อมูลให้ครบ');
-      return;
-    }
+  if (!toast) return null;
 
-    const payload = {
-      license_plate:  plateNumber,
-      plate_province: province,
-      color:          color,
-      type:           listType,
-      note:           note,
-    };
-
-    try {
-      setLoading(true);
-      await apiClient.post('/api/insert_blacklist', payload);
-      setPlateNumber('');
-      setProvince('');
-      setColor('');
-      setVehicleType('');
-      setListType('blacklist');
-      setNote('');
-      await fetchBlacklist();
-    } catch (error) {
-      console.error('Insert blacklist error:', error);
-      alert('เกิดข้อผิดพลาดในการเพิ่มรายการ');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // ── Delete ───────────────────────────────────────────────────────────────────
-  const handleDelete = async (id) => {
-    const confirmDelete = window.confirm('ต้องการลบรายการนี้หรือไม่?');
-    if (!confirmDelete) return;
-    try {
-      await apiClient.delete(`/api/delete_blacklist/${id}`);
-      await fetchBlacklist();
-    } catch (error) {
-      console.error('Delete blacklist error:', error);
-      alert('เกิดข้อผิดพลาดในการลบรายการ');
-    }
-  };
-
+  const isError = toast.type === 'error';
   return (
-    <div className="min-h-screen p-6">
-      <div className="max-w-4xl mx-auto">
-        <h1 className="text-2xl font-bold mb-6">Manage Blacklist</h1>
+    <div
+      className="fixed top-4 right-4 z-50 flex items-center gap-2 rounded-lg px-4 py-3 text-sm font-medium text-white"
+      style={{
+        background: isError
+          ? "linear-gradient(135deg, #E5484D 0%, #B3271E 100%)"
+          : theme.brandGradient,
+        border: "1px solid rgba(255,255,255,0.12)",
+        boxShadow: "0 10px 30px rgba(0,0,0,0.5)",
+      }}
+      role="status"
+    >
+      {isError ? <AlertCircle size={18} /> : <CheckCircle2 size={18} />}
+      <span>{toast.message}</span>
+      <button onClick={onClose} className="ml-2 opacity-80 hover:opacity-100">
+        <X size={16} />
+      </button>
+    </div>
+  );
+}
 
-        {/* Form */}
-        <div className="p-6 rounded-xl shadow mb-6">
-          <h2 className="text-lg font-semibold mb-4">เพิ่มรายการ</h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <input
-              type="text"
-              placeholder="ทะเบียนรถ"
-              value={plateNumber}
-              onChange={(e) => setPlateNumber(e.target.value)}
-              className="border p-3 rounded-lg"
-            />
-            <input
-              type="text"
-              placeholder="จังหวัดป้ายทะเบียน"
-              value={province}
-              onChange={(e) => setProvince(e.target.value)}
-              className="border p-3 rounded-lg"
-            />
-            <input
-              type="text"
-              placeholder="สี"
-              value={color}
-              onChange={(e) => setColor(e.target.value)}
-              className="border p-3 rounded-lg"
-            />
-            <input
-              type="text"
-              placeholder="ประเภทรถ"
-              value={vehicleType}
-              onChange={(e) => setVehicleType(e.target.value)}
-              className="border p-3 rounded-lg"
-            />
-          </div>
-
-          <div className="mt-4">
-            <input
-              type="text"
-              placeholder="หมายเหตุ (ถ้ามี)"
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              className="border p-3 rounded-lg w-full"
-            />
-          </div>
-
-          <div className="mt-4">
-            <label className="block mb-2">ประเภท</label>
-            <select
-              value={listType}
-              onChange={(e) => setListType(e.target.value)}
-              className="border p-3 rounded-lg w-full"
-            >
-              <option value="blacklist">Blacklist</option>
-              <option value="greenlist">Greenlist</option>
-            </select>
-          </div>
-
+function ConfirmDialog({ open, plate, onCancel, onConfirm, deleting }) {
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+      <div
+        className="w-full max-w-sm rounded-2xl p-6"
+        style={{ background: theme.cardBg, border: theme.cardBorder, boxShadow: theme.cardShadow, backdropFilter: "blur(20px)" }}
+      >
+        <h3 className="text-lg font-semibold mb-1 text-white">ลบรายการนี้?</h3>
+        <p className="text-sm text-gray-400 mb-5">
+          ทะเบียน <span className="font-medium text-gray-100">{plate}</span> จะถูกลบออกจากระบบอย่างถาวร
+        </p>
+        <div className="flex justify-end gap-2">
           <button
-            onClick={handleAdd}
-            disabled={loading}
-            className="mt-4 bg-black text-white px-6 py-3 rounded-lg disabled:opacity-50"
+            onClick={onCancel}
+            disabled={deleting}
+            className="px-4 py-2 rounded-lg text-sm font-medium text-gray-300 hover:bg-white/5 disabled:opacity-50"
           >
-            {loading ? 'กำลังบันทึก...' : 'เพิ่มรายการ'}
+            ยกเลิก
           </button>
-        </div>
-
-        {/* Table */}
-        <div className="p-6 rounded-xl shadow">
-          <h2 className="text-lg font-semibold mb-4">รายการทั้งหมด</h2>
-
-          {fetching ? (
-            <p className="text-gray-400">กำลังโหลด...</p>
-          ) : records.length === 0 ? (
-            <p className="text-gray-500">ยังไม่มีข้อมูล</p>
-          ) : (
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="border-b">
-                  <th className="text-left p-2">ทะเบียน</th>
-                  <th className="text-left p-2">จังหวัด</th>
-                  <th className="text-left p-2">สี</th>
-                  <th className="text-left p-2">สถานะ</th>
-                  <th className="text-left p-2">หมายเหตุ</th>
-                  <th className="text-left p-2">วันที่</th>
-                  <th className="text-left p-2">จัดการ</th>
-                </tr>
-              </thead>
-              <tbody>
-                {records.map((item) => (
-                  <tr key={item.id} className="border-b">
-                    <td className="p-2">{item.license_plate}</td>
-                    <td className="p-2">{item.plate_province}</td>
-                    <td className="p-2">{item.color}</td>
-                    <td className="p-2">
-                      <span className={`px-2 py-1 rounded text-white text-sm ${
-                        item.type === 'blacklist' ? 'bg-red-500' : 'bg-green-500'
-                      }`}>
-                        {item.type}
-                      </span>
-                    </td>
-                    <td className="p-2 text-gray-500 text-sm">{item.note || '-'}</td>
-                    <td className="p-2 text-gray-500 text-sm">{item.created_date || '-'}</td>
-                    <td className="p-2">
-                      <button
-                        onClick={() => handleDelete(item.id)}
-                        className="text-red-500 hover:text-red-700"
-                      >
-                        ลบ
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+          <button
+            onClick={onConfirm}
+            disabled={deleting}
+            className="px-4 py-2 rounded-lg text-sm font-medium text-white disabled:opacity-50 flex items-center gap-2"
+            style={{ background: "linear-gradient(135deg, #E5484D 0%, #B3271E 100%)" }}
+          >
+            {deleting && <Loader2 size={14} className="animate-spin" />}
+            ลบรายการ
+          </button>
         </div>
       </div>
     </div>
   );
 }
 
-export default ManageBlacklist;
+const emptyForm = {
+  plateNumber: '',
+  province: '',
+  color: '',
+  vehicleType: '',
+  note: '',
+};
+
+const FIELD_LABELS = {
+  plateNumber: 'ทะเบียนรถ',
+  province: 'จังหวัดป้ายทะเบียน',
+  color: 'สี',
+  vehicleType: 'ประเภทรถ',
+};
+
+function TableSkeleton() {
+  return (
+    <tbody>
+      {Array.from({ length: 4 }).map((_, i) => (
+        <tr key={i} className="border-b" style={{ borderColor: "rgba(255,255,255,0.06)" }}>
+          {Array.from({ length: 6 }).map((__, j) => (
+            <td key={j} className="p-3">
+              <div className="h-4 rounded animate-pulse" style={{ background: "rgba(255,255,255,0.06)" }} />
+            </td>
+          ))}
+        </tr>
+      ))}
+    </tbody>
+  );
+}
+
+function themedInputWrapperProps() {
+  return {
+    onFocus: (e) => (e.currentTarget.style.borderColor = theme.cyan),
+    onBlur: (e) => (e.currentTarget.style.borderColor = "rgba(255, 255, 255, 0.15)"),
+  };
+}
+
+// ── Main component ────────────────────────────────────────────────────────────
+
+function ManageGreenlist() {
+  const [form, setForm] = useState(emptyForm);
+  const [errors, setErrors] = useState({});
+  const [loading, setLoading] = useState(false);
+  const [fetching, setFetching] = useState(true);
+  const [records, setRecords] = useState([]);
+  const [query, setQuery] = useState('');
+  const [toast, setToast] = useState(null);
+  const [confirmTarget, setConfirmTarget] = useState(null);
+  const [deletingId, setDeletingId] = useState(null);
+  const firstFieldRef = useRef(null);
+
+  const showToast = (message, type = 'success') => setToast({ message, type });
+
+  const fetchGreenlist = async () => {
+    try {
+      setFetching(true);
+      const response = await apiClient.get('/api/get_greenlist');
+      setRecords(response.data || []);
+    } catch (error) {
+      console.error('Fetch greenlist error:', error);
+      showToast('ไม่สามารถโหลดข้อมูลได้ กรุณาลองใหม่', 'error');
+    } finally {
+      setFetching(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchGreenlist();
+  }, []);
+
+  const setField = (key) => (e) => {
+    setForm((f) => ({ ...f, [key]: e.target.value }));
+    if (errors[key]) setErrors((er) => ({ ...er, [key]: false }));
+  };
+
+  const validate = () => {
+    const required = ['plateNumber', 'province', 'color', 'vehicleType'];
+    const nextErrors = {};
+    required.forEach((key) => {
+      if (!form[key].trim()) nextErrors[key] = true;
+    });
+    setErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
+  const resetForm = () => {
+    setForm(emptyForm);
+    setErrors({});
+  };
+
+  const handleAdd = async () => {
+    if (!validate()) {
+      showToast(`กรุณากรอก ${FIELD_LABELS[Object.keys(errors)[0]] || 'ข้อมูล'} ให้ครบ`, 'error');
+      firstFieldRef.current?.focus();
+      return;
+    }
+
+    const payload = {
+      license_plate: form.plateNumber.trim(),
+      plate_province: form.province.trim(),
+      color: form.color.trim(),
+      type: 'greenlist',
+      note: form.note.trim(),
+    };
+
+    try {
+      setLoading(true);
+      await apiClient.post('/api/insert_greenlist', payload);
+      resetForm();
+      await fetchGreenlist();
+      showToast('เพิ่มรายการเรียบร้อยแล้ว');
+    } catch (error) {
+      console.error('Insert greenlist error:', error);
+      showToast('เกิดข้อผิดพลาดในการเพิ่มรายการ', 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteConfirmed = async () => {
+    if (!confirmTarget) return;
+    try {
+      setDeletingId(confirmTarget.id);
+      await apiClient.delete(`/api/delete_greenlist/${confirmTarget.id}`);
+      await fetchGreenlist();
+      showToast('ลบรายการเรียบร้อยแล้ว');
+    } catch (error) {
+      console.error('Delete greenlist error:', error);
+      showToast('เกิดข้อผิดพลาดในการลบรายการ', 'error');
+    } finally {
+      setDeletingId(null);
+      setConfirmTarget(null);
+    }
+  };
+
+  const filteredRecords = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q) return records;
+    return records.filter(
+      (item) =>
+        item.license_plate?.toLowerCase().includes(q) ||
+        item.plate_province?.toLowerCase().includes(q) ||
+        item.color?.toLowerCase().includes(q)
+    );
+  }, [records, query]);
+
+  const inputFocusProps = themedInputWrapperProps();
+
+  return (
+    <div className="min-h-screen p-6" style={{ background: theme.pageBg }}>
+      <Toast toast={toast} onClose={() => setToast(null)} />
+      <ConfirmDialog
+        open={!!confirmTarget}
+        plate={confirmTarget?.license_plate}
+        onCancel={() => setConfirmTarget(null)}
+        onConfirm={handleDeleteConfirmed}
+        deleting={!!deletingId}
+      />
+
+      <div className="max-w-4xl mx-auto">
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h1 className="text-2xl font-bold text-white">Manage Greenlist</h1>
+            <p className="text-xs tracking-widest text-gray-500 font-semibold mt-1">
+              SMART TRAFFIC · ACCESS CONTROL
+            </p>
+          </div>
+          <div className="flex gap-2 text-xs font-medium">
+            <span className="px-2.5 py-1 rounded-full" style={{ background: "rgba(56, 189, 248, 0.12)", color: theme.cyanSoft, border: "1px solid rgba(56, 189, 248, 0.25)" }}>
+              Greenlist {records.length}
+            </span>
+          </div>
+        </div>
+
+        {/* Form */}
+        <div
+          className="p-6 rounded-2xl mb-6"
+          style={{ background: theme.cardBg, border: theme.cardBorder, boxShadow: theme.cardShadow, backdropFilter: "blur(20px)" }}
+        >
+          <h2 className="text-lg font-semibold mb-4 text-white">เพิ่มรายการ</h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {[
+              { key: 'plateNumber', ref: firstFieldRef },
+              { key: 'province' },
+              { key: 'color' },
+              { key: 'vehicleType' },
+            ].map(({ key, ref }) => (
+              <div key={key}>
+                <div
+                  className="flex items-center rounded px-3 transition-all"
+                  style={{ border: errors[key] ? "1px solid #E5484D" : theme.inputBorder }}
+                  {...inputFocusProps}
+                >
+                  <input
+                    ref={ref}
+                    type="text"
+                    placeholder={FIELD_LABELS[key].toUpperCase()}
+                    value={form[key]}
+                    onChange={setField(key)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
+                    className="w-full py-3 bg-transparent text-white placeholder-gray-500 focus:outline-none text-sm"
+                    aria-invalid={!!errors[key]}
+                  />
+                </div>
+                {errors[key] && (
+                  <p className="text-xs mt-1" style={{ color: "#F87171" }}>
+                    กรุณากรอก{FIELD_LABELS[key]}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-4">
+            <div className="flex items-center rounded px-3 transition-all" style={{ border: theme.inputBorder }} {...inputFocusProps}>
+              <input
+                type="text"
+                placeholder="หมายเหตุ (ถ้ามี)"
+                value={form.note}
+                onChange={setField('note')}
+                className="w-full py-3 bg-transparent text-white placeholder-gray-500 focus:outline-none text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="mt-5 flex gap-3">
+            <button
+              onClick={handleAdd}
+              disabled={loading}
+              className="px-6 py-3 rounded-lg disabled:opacity-50 flex items-center gap-2 text-sm font-semibold text-white transition-transform active:scale-[0.98]"
+              style={{ background: theme.brandGradient, boxShadow: "0 4px 14px rgba(59, 91, 219, 0.4)" }}
+            >
+              {loading && <Loader2 size={16} className="animate-spin" />}
+              {loading ? 'กำลังบันทึก...' : 'เพิ่มรายการ'}
+            </button>
+            <button
+              onClick={resetForm}
+              disabled={loading}
+              className="px-6 py-3 rounded-lg text-sm font-medium text-gray-400 hover:bg-white/5 disabled:opacity-50"
+            >
+              ล้างฟอร์ม
+            </button>
+          </div>
+        </div>
+
+        {/* Table */}
+        <div
+          className="p-6 rounded-2xl"
+          style={{ background: theme.cardBg, border: theme.cardBorder, boxShadow: theme.cardShadow, backdropFilter: "blur(20px)" }}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+            <h2 className="text-lg font-semibold text-white">รายการทั้งหมด</h2>
+
+            <div
+              className="relative w-full sm:w-64 flex items-center rounded px-3"
+              style={{ border: theme.inputBorder }}
+              {...inputFocusProps}
+            >
+              <Search size={15} className="text-gray-500 mr-2 shrink-0" />
+              <input
+                type="text"
+                placeholder="ค้นหาทะเบียน, จังหวัด, สี..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="w-full py-2 bg-transparent text-white placeholder-gray-500 focus:outline-none text-sm"
+              />
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse text-sm">
+              <thead>
+                <tr className="text-left" style={{ borderBottom: "1px solid rgba(255,255,255,0.1)" }}>
+                  <th className="p-3 font-medium text-gray-400">ทะเบียน</th>
+                  <th className="p-3 font-medium text-gray-400">จังหวัด</th>
+                  <th className="p-3 font-medium text-gray-400">สี</th>
+                  <th className="p-3 font-medium text-gray-400">หมายเหตุ</th>
+                  <th className="p-3 font-medium text-gray-400">วันที่</th>
+                  <th className="p-3 font-medium text-gray-400 w-16">จัดการ</th>
+                </tr>
+              </thead>
+
+              {fetching ? (
+                <TableSkeleton />
+              ) : (
+                <tbody>
+                  {filteredRecords.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="p-10 text-center text-gray-500">
+                        <div className="flex flex-col items-center gap-2">
+                          <Inbox size={28} className="text-gray-600" />
+                          {records.length === 0
+                            ? 'ยังไม่มีข้อมูล'
+                            : 'ไม่พบรายการที่ตรงกับการค้นหา'}
+                        </div>
+                      </td>
+                    </tr>
+                  ) : (
+                    filteredRecords.map((item) => (
+                      <tr
+                        key={item.id}
+                        className="transition-colors"
+                        style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(255,255,255,0.03)")}
+                        onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                      >
+                        <td className="p-3 font-medium text-gray-100">{item.license_plate}</td>
+                        <td className="p-3 text-gray-400">{item.plate_province}</td>
+                        <td className="p-3 text-gray-400">{item.color}</td>
+                        <td className="p-3 text-gray-500">{item.note || '-'}</td>
+                        <td className="p-3 text-gray-500">{item.created_date || '-'}</td>
+                        <td className="p-3">
+                          <button
+                            onClick={() => setConfirmTarget(item)}
+                            disabled={deletingId === item.id}
+                            className="p-2 rounded-lg disabled:opacity-50 transition-colors"
+                            style={{ color: theme.cyanSoft }}
+                            onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(56, 189, 248, 0.1)")}
+                            onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+                            aria-label="ลบรายการ"
+                          >
+                            {deletingId === item.id ? (
+                              <Loader2 size={16} className="animate-spin" />
+                            ) : (
+                              <Trash2 size={16} />
+                            )}
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              )}
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default ManageGreenlist;

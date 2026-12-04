@@ -65,4 +65,25 @@ export const FilterConfig = {
       { value: "other",  label: "อื่นๆ" },
     ],
   },
+
+  monitor: {
+    showPlate: true,
+    showLocation: true,
+    showVehicleType: true,
+    showColor: true,
+    showDateRange: true,
+    plateLabel: "ค้นหาป้ายทะเบียน",
+    placeholder: "เช่น 5วง-4747",
+    placeholderLocation: "ทุกจุด",
+    colorOptions: [
+      { value: "white",  label: "ขาว" },
+      { value: "black",  label: "ดำ" },
+      { value: "red",    label: "แดง" },
+      { value: "blue",   label: "น้ำเงิน" },
+      { value: "green",  label: "เขียว" },
+      { value: "yellow", label: "เหลือง" },
+      { value: "gray",   label: "เทา" },
+      { value: "silver", label: "เงิน" },
+    ],
+  },
 };

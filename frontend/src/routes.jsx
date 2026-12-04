@@ -27,10 +27,10 @@ import RouteAnalysis from "./pages/DataCollection/function/route-analysis";
 import VehicleReport from "./pages/DataCollection/function/vehicle.report";
 import TrafficSignal from "./pages/DataCollection/function/traffic-signal";
 import RelateAccident from "./pages/IncidentAccident/function/relate-accident";
-import Irregularities from "./pages/IncidentAccident/function/irregularitie";
 import RoadObstruction from "./pages/IncidentAccident/function/road-obstruction";
-import SpecialEvent from "./pages/IncidentAccident/function/special-event";
-import SpecialHazard from "./pages/IncidentAccident/function/special-hazard";
+import VolumnAccident from "./pages/IncidentAccident/function/volumn-accident";
+import Pedestrian from "./pages/IncidentAccident/function/pedestrian";
+import BreakdownVehicle from "./pages/IncidentAccident/function/breakdown-vehicle";
 import Ambulance from "./pages/OperationManagement/function/Ambulance";
 import VIP from "./pages/OperationManagement/function/vip";
 import Sequence from "./pages/OperationManagement/function/sequence";
@@ -58,6 +58,7 @@ import DetectBlacklist from "./pages/Authorization/function/blacklist/function/d
 import ManageBlacklist from "./pages/Authorization/function/blacklist/function/manage-blacklist";
 import DetectGreenlist from "./pages/Authorization/function/greenlist/function/detect-greenlist";
 import ManageGreenlist from "./pages/Authorization/function/greenlist/function/manage-greenlist";
+import MonitorVehicle from "./pages/Authorization/function/monitor-vehicle";
 import DetectTax from "./pages/Authorization/function/tax/function/detect-tax";
 import ManageTax from "./pages/Authorization/function/tax/function/manage-tax";
 import DetectAmbulance from "./pages/Authorization/function/ambulance/function/detect-ambulance";
@@ -491,17 +492,6 @@ const routes = [
     ),
   },
   {
-    path: "/incident-accident/function/irregularitie",
-    name: "Irregularities",
-    element: (
-      <ProtectedRoute>
-        <DefaultLayout>
-          <Irregularities />
-        </DefaultLayout>
-      </ProtectedRoute>
-    ),
-  },
-  {
     path: "/incident-accident/function/road-obstruction",
     name: "RoadObstruction",
     element: (
@@ -513,23 +503,34 @@ const routes = [
     ),
   },
   {
-    path: "/incident-accident/function/special-event",
-    name: "SpecialEvent",
+    path: "/incident-accident/function/volumn-accident",
+    name: "VolumnAccident",
     element: (
       <ProtectedRoute>
         <DefaultLayout>
-          <SpecialEvent />
+          <VolumnAccident />
         </DefaultLayout>
       </ProtectedRoute>
     ),
   },
   {
-    path: "/incident-accident/function/hazardous-incident",
-    name: "HazardousIncidents",
+    path: "/incident-accident/function/pedestrian",
+    name: "Pedestrian",
     element: (
       <ProtectedRoute>
         <DefaultLayout>
-          <SpecialHazard />
+          <Pedestrian />
+        </DefaultLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/incident-accident/function/breakdown-vehicle",
+    name: "BreakdownVehicle",
+    element: (
+      <ProtectedRoute>
+        <DefaultLayout>
+          <BreakdownVehicle />
         </DefaultLayout>
       </ProtectedRoute>
     ),
@@ -750,6 +751,17 @@ const routes = [
       <ProtectedRoute>
         <DefaultLayout>
           <ManageVip />
+        </DefaultLayout>
+      </ProtectedRoute>
+    ),
+  },
+  {
+    path: "/authorization/function/monitor-vehicle",
+    name: "MonitorVehicle",
+    element: (
+      <ProtectedRoute>
+        <DefaultLayout>
+          <MonitorVehicle />
         </DefaultLayout>
       </ProtectedRoute>
     ),

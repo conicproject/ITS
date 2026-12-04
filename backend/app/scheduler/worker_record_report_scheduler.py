@@ -1,8 +1,7 @@
-# backend/app/scheduler/worker_record_scheduler.py
-
+# backend/app/scheduler/worker_record_report_scheduler.py
 import logging
 import time
-from src.scheduler.record_scheduler import start_scheduler
+from src.scheduler.record_report_scheduler import start_scheduler
 
 logging.basicConfig(
     level=logging.INFO,
@@ -12,7 +11,7 @@ logging.basicConfig(
 
 logger = logging.getLogger(__name__)
 
-logger.info("🚀 Record Scheduler Started")
+logger.info("🚀 Daily Report Scheduler Started")
 
 start_scheduler()
 

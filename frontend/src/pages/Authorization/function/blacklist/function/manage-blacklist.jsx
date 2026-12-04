@@ -4,7 +4,6 @@ import {
   Trash2,
   Loader2,
   ShieldAlert,
-  ShieldCheck,
   X,
   CheckCircle2,
   AlertCircle,
@@ -98,7 +97,6 @@ const emptyForm = {
   province: '',
   color: '',
   vehicleType: '',
-  listType: 'blacklist',
   note: '',
 };
 
@@ -114,7 +112,7 @@ function TableSkeleton() {
     <tbody>
       {Array.from({ length: 4 }).map((_, i) => (
         <tr key={i} className="border-b" style={{ borderColor: "rgba(255,255,255,0.06)" }}>
-          {Array.from({ length: 7 }).map((__, j) => (
+          {Array.from({ length: 6 }).map((__, j) => (
             <td key={j} className="p-3">
               <div className="h-4 rounded animate-pulse" style={{ background: "rgba(255,255,255,0.06)" }} />
             </td>
@@ -141,7 +139,6 @@ function ManageBlacklist() {
   const [fetching, setFetching] = useState(true);
   const [records, setRecords] = useState([]);
   const [query, setQuery] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all'); // all | blacklist | greenlist
   const [toast, setToast] = useState(null);
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
@@ -197,7 +194,7 @@ function ManageBlacklist() {
       license_plate: form.plateNumber.trim(),
       plate_province: form.province.trim(),
       color: form.color.trim(),
-      type: form.listType,
+      type: 'blacklist',
       note: form.note.trim(),
     };
 
@@ -232,31 +229,20 @@ function ManageBlacklist() {
   };
 
   const filteredRecords = useMemo(() => {
-    return records.filter((item) => {
-      const matchesStatus = statusFilter === 'all' || item.type === statusFilter;
-      const q = query.trim().toLowerCase();
-      const matchesQuery =
-        !q ||
+    const q = query.trim().toLowerCase();
+    if (!q) return records;
+    return records.filter(
+      (item) =>
         item.license_plate?.toLowerCase().includes(q) ||
         item.plate_province?.toLowerCase().includes(q) ||
-        item.color?.toLowerCase().includes(q);
-      return matchesStatus && matchesQuery;
-    });
-  }, [records, query, statusFilter]);
-
-  const counts = useMemo(
-    () => ({
-      total: records.length,
-      blacklist: records.filter((r) => r.type === 'blacklist').length,
-      greenlist: records.filter((r) => r.type === 'greenlist').length,
-    }),
-    [records]
-  );
+        item.color?.toLowerCase().includes(q)
+    );
+  }, [records, query]);
 
   const inputFocusProps = themedInputWrapperProps();
 
   return (
-    <div className="min-h-screen p-6" style={{ background: theme.pageBg }}>
+    <div className="fix-function-page-y-auto p-6" style={{ background: theme.pageBg }}>
       <Toast toast={toast} onClose={() => setToast(null)} />
       <ConfirmDialog
         open={!!confirmTarget}
@@ -275,14 +261,8 @@ function ManageBlacklist() {
             </p>
           </div>
           <div className="flex gap-2 text-xs font-medium">
-            <span className="px-2.5 py-1 rounded-full text-gray-300" style={{ background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.08)" }}>
-              ทั้งหมด {counts.total}
-            </span>
             <span className="px-2.5 py-1 rounded-full" style={{ background: "rgba(229, 72, 77, 0.12)", color: "#F87171", border: "1px solid rgba(229, 72, 77, 0.25)" }}>
-              Blacklist {counts.blacklist}
-            </span>
-            <span className="px-2.5 py-1 rounded-full" style={{ background: "rgba(56, 189, 248, 0.12)", color: theme.cyanSoft, border: "1px solid rgba(56, 189, 248, 0.25)" }}>
-              Greenlist {counts.greenlist}
+              Blacklist {records.length}
             </span>
           </div>
         </div>
@@ -339,34 +319,6 @@ function ManageBlacklist() {
             </div>
           </div>
 
-          <div className="mt-4">
-            <label className="block mb-2 text-xs tracking-wider text-gray-400 font-semibold">ประเภท</label>
-            <div className="grid grid-cols-2 gap-3">
-              {[
-                { value: 'blacklist', label: 'Blacklist', icon: ShieldAlert, color: "#F87171", bg: "rgba(229, 72, 77, 0.12)", bd: "rgba(229, 72, 77, 0.4)" },
-                { value: 'greenlist', label: 'Greenlist', icon: ShieldCheck, color: theme.cyanSoft, bg: "rgba(56, 189, 248, 0.12)", bd: "rgba(56, 189, 248, 0.4)" },
-              ].map(({ value, label, icon: Icon, color, bg, bd }) => {
-                const active = form.listType === value;
-                return (
-                  <button
-                    type="button"
-                    key={value}
-                    onClick={() => setForm((f) => ({ ...f, listType: value }))}
-                    className="flex items-center justify-center gap-2 p-3 rounded-lg text-sm font-medium transition-colors"
-                    style={{
-                      background: active ? bg : "transparent",
-                      border: `1px solid ${active ? bd : "rgba(255,255,255,0.12)"}`,
-                      color: active ? color : "#9CA3AF",
-                    }}
-                  >
-                    <Icon size={16} />
-                    {label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           <div className="mt-5 flex gap-3">
             <button
               onClick={handleAdd}
@@ -395,31 +347,19 @@ function ManageBlacklist() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
             <h2 className="text-lg font-semibold text-white">รายการทั้งหมด</h2>
 
-            <div className="flex gap-2 w-full sm:w-auto">
-              <div
-                className="relative flex-1 sm:w-56 flex items-center rounded px-3"
-                style={{ border: theme.inputBorder }}
-                {...inputFocusProps}
-              >
-                <Search size={15} className="text-gray-500 mr-2 shrink-0" />
-                <input
-                  type="text"
-                  placeholder="ค้นหาทะเบียน, จังหวัด, สี..."
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  className="w-full py-2 bg-transparent text-white placeholder-gray-500 focus:outline-none text-sm"
-                />
-              </div>
-              <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="rounded px-3 py-2 text-sm bg-transparent text-gray-200 focus:outline-none"
-                style={{ border: theme.inputBorder, colorScheme: "dark" }}
-              >
-                <option value="all" style={{ background: "#0A1123" }}>ทั้งหมด</option>
-                <option value="blacklist" style={{ background: "#0A1123" }}>Blacklist</option>
-                <option value="greenlist" style={{ background: "#0A1123" }}>Greenlist</option>
-              </select>
+            <div
+              className="relative w-full sm:w-64 flex items-center rounded px-3"
+              style={{ border: theme.inputBorder }}
+              {...inputFocusProps}
+            >
+              <Search size={15} className="text-gray-500 mr-2 shrink-0" />
+              <input
+                type="text"
+                placeholder="ค้นหาทะเบียน, จังหวัด, สี..."
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                className="w-full py-2 bg-transparent text-white placeholder-gray-500 focus:outline-none text-sm"
+              />
             </div>
           </div>
 
@@ -430,7 +370,6 @@ function ManageBlacklist() {
                   <th className="p-3 font-medium text-gray-400">ทะเบียน</th>
                   <th className="p-3 font-medium text-gray-400">จังหวัด</th>
                   <th className="p-3 font-medium text-gray-400">สี</th>
-                  <th className="p-3 font-medium text-gray-400">สถานะ</th>
                   <th className="p-3 font-medium text-gray-400">หมายเหตุ</th>
                   <th className="p-3 font-medium text-gray-400">วันที่</th>
                   <th className="p-3 font-medium text-gray-400 w-16">จัดการ</th>
@@ -443,7 +382,7 @@ function ManageBlacklist() {
                 <tbody>
                   {filteredRecords.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="p-10 text-center text-gray-500">
+                      <td colSpan={6} className="p-10 text-center text-gray-500">
                         <div className="flex flex-col items-center gap-2">
                           <Inbox size={28} className="text-gray-600" />
                           {records.length === 0
@@ -464,19 +403,6 @@ function ManageBlacklist() {
                         <td className="p-3 font-medium text-gray-100">{item.license_plate}</td>
                         <td className="p-3 text-gray-400">{item.plate_province}</td>
                         <td className="p-3 text-gray-400">{item.color}</td>
-                        <td className="p-3">
-                          <span
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium"
-                            style={
-                              item.type === 'blacklist'
-                                ? { background: "rgba(229, 72, 77, 0.12)", color: "#F87171", border: "1px solid rgba(229, 72, 77, 0.25)" }
-                                : { background: "rgba(56, 189, 248, 0.12)", color: theme.cyanSoft, border: "1px solid rgba(56, 189, 248, 0.25)" }
-                            }
-                          >
-                            {item.type === 'blacklist' ? <ShieldAlert size={12} /> : <ShieldCheck size={12} />}
-                            {item.type}
-                          </span>
-                        </td>
                         <td className="p-3 text-gray-500">{item.note || '-'}</td>
                         <td className="p-3 text-gray-500">{item.created_date || '-'}</td>
                         <td className="p-3">

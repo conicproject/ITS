@@ -1,3 +1,5 @@
+/*App.css*/
+
 .fix-function-page-y-auto{
     max-height: calc(100vh - 52px);
     overflow-y: auto;
@@ -10,6 +12,71 @@ input:-webkit-autofill {
   box-shadow: inset 0 0 20px 20px transparent;
 }
 
+/* ===== ธีมมืดของแผนที่ ให้เข้ากับเว็บ ITS Command ===== */
+
+/* Tile มืด: ใช้ filter กับ layer container อย่างเดียว (ห้ามใส่ซ้ำที่ img) */
+.dark-tiles {
+  filter: invert(1) hue-rotate(200deg) brightness(0.85) contrast(0.95) saturate(0.5);
+}
+
+/* พื้นหลังแผนที่ระหว่างโหลด tile */
+.leaflet-container {
+  background: #0a0e14;
+  font-family: inherit;
+}
+
+/* ปุ่มซูม */
+.leaflet-bar {
+  border: 1px solid #1f2937 !important;
+  box-shadow: none;
+}
+.leaflet-bar a,
+.leaflet-bar a:hover {
+  background-color: #11161d;
+  color: #e5e7eb;
+  border-bottom: 1px solid #1f2937;
+}
+.leaflet-bar a:hover {
+  background-color: #1a212b;
+}
+
+/* Popup */
+.leaflet-popup-content-wrapper {
+  background: #11161d;
+  color: #e5e7eb;
+  border: 1px solid #1f2937;
+  border-radius: 8px;
+  padding: 0;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+}
+.leaflet-popup-content {
+  margin: 12px !important;
+  width: auto !important;
+}
+.leaflet-popup-tip {
+  background: #11161d;
+  border: 1px solid #1f2937;
+}
+.leaflet-container a.leaflet-popup-close-button {
+  color: #9ca3af;
+}
+.leaflet-container a.leaflet-popup-close-button:hover {
+  color: #fff;
+}
+
+/* Attribution */
+.leaflet-control-attribution {
+  background: rgba(13, 17, 23, 0.8) !important;
+  color: #6b7280 !important;
+}
+.leaflet-control-attribution a {
+  color: #22b8e0 !important;
+}
+
+/* ให้หมุดเด่นขึ้นบนพื้นมืด */
+.custom-checkpoint-marker svg {
+  filter: drop-shadow(0 0 6px rgba(34, 184, 224, 0.6));
+}
 /* ... ของเดิม (ขาขึ้น) ... */
 @keyframes slide-up-mobile {
   from { transform: translateY(100%); }

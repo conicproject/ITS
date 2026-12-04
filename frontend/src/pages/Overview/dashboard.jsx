@@ -1,7 +1,7 @@
 import { MapContainer, TileLayer, Marker, Popup, useMap } from "react-leaflet"
 import L from "leaflet"
 import "leaflet/dist/leaflet.css"
-import { useState, useEffect, useRef, useMemo } from "react"
+import { useState, useEffect, useMemo } from "react"
 import apiClient from "../../service/client"
 
 // ================== Fix Leaflet marker (not used anymore, custom icons below) ==================
@@ -37,20 +37,30 @@ const createStatusIcon = (status) => {
 }
 
 // ================== Map Initializer ==================
-function MapInitializer({ center }) {
+// จัดให้ทุกจุดอยู่กลางแผนที่ด้วย fitBounds (ถ้ามีจุดเดียวจะ setView ที่จุดนั้น)
+function MapInitializer({ points, center }) {
   const map = useMap()
 
   useEffect(() => {
-    if (!center) return
     const timer = setTimeout(() => {
       map.invalidateSize()
-      map.setView(center, 17)
-      // เลื่อนมุมมองแผนที่ขึ้นเล็กน้อยจากตำแหน่งกึ่งกลางเดิมตอนโหลดหน้าแรก (ปรับตัวเลข 60 ได้ตามต้องการ)
-      map.panBy([0, -60], { animate: false })
+
+      if (points && points.length > 1) {
+        const bounds = L.latLngBounds(points)
+        map.fitBounds(bounds, {
+          padding: [80, 80],
+          maxZoom: 17,
+          animate: false,
+        })
+      } else if (points && points.length === 1) {
+        map.setView(points[0], 17, { animate: false })
+      } else if (center) {
+        map.setView(center, 17, { animate: false })
+      }
     }, 100)
 
     return () => clearTimeout(timer)
-  }, [map, center])
+  }, [map, points, center])
 
   return null
 }
@@ -97,7 +107,7 @@ const getCameraListForCheckpoint = (nickname = "") => {
 // ================== Camera Popup ==================
 function CameraPopup({ cam, selectedCam, cameraList, onCameraChange }) {
   return (
-    <div className="w-[380px] bg-[#11161d] text-gray-100 -m-3 p-3 rounded">
+    <div className="w-[380px] text-gray-100">
       <h3 className="font-semibold mb-2">{selectedCam.title}</h3>
 
       <div className="text-sm mb-2 space-y-0.5">
@@ -160,6 +170,12 @@ function Overview() {
   const [center, setCenter] = useState(defaultCenter)
   const [checkpointCamera, setCheckpointCamera] = useState({})
 
+  useEffect(() => {
+    // กัน mobile browser โหลดหน้ามาแล้ว scroll เริ่มต้นไม่ตรง 0 (เช่น address
+    // bar ยุบ/ขยายระหว่างโหลด ทำให้ layout สูงเกินจอแล้วค้าง scroll ค้างไว้)
+    window.scrollTo(0, 0)
+  }, [])
+
   // ================== Fetch checkpoint ==================
   useEffect(() => {
     const fetchCheckpoint = async () => {
@@ -206,8 +222,14 @@ function Overview() {
   )
   const offlineCount = checkpoints.length - onlineCount
 
+  // พิกัดทุกจุด ใช้กับ fitBounds
+  const points = useMemo(
+    () => checkpoints.map((c) => [c.latitude, c.longitude]),
+    [checkpoints]
+  )
+
   return (
-    <div className="h-screen w-full bg-[#0a0e14] flex flex-col p-4 gap-4">
+    <div className="h-[100dvh] w-full bg-[#0a0e14] flex flex-col p-4 gap-4">
       {/* ================== Header ================== */}
       <div className="flex items-center justify-between px-5 py-3 bg-[#0d1117] border border-gray-800 rounded-lg shrink-0">
         <div>
@@ -245,11 +267,11 @@ function Overview() {
           fadeAnimation={false}
           preferCanvas={false}
         >
-          <MapInitializer center={center} />
+          <MapInitializer points={points} center={center} />
 
           <TileLayer
             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            attribution='&copy; OpenStreetMap contributors'
+            attribution="&copy; OpenStreetMap contributors"
             className="dark-tiles"
             maxZoom={19}
             minZoom={5}

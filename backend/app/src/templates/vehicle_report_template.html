@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<style>
+    @font-face {
+        font-family: 'Thai';
+        src: local('Waree');
+    }
+    @page {
+        size: A4 landscape;
+        margin: 10mm 10mm 8mm 10mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+        font-family: 'Waree', 'Tlwg Typist', sans-serif;
+        font-size: 10px;
+        color: #111;
+        margin: 0;
+    }
+
+    /* 1 .page = 1 หน้า A4 แนวนอน (สูง 210mm − margin 18mm = 192mm ใช้ 188mm เผื่อไว้) */
+    .page {
+        page-break-after: always;
+        break-after: page;
+        break-inside: avoid;
+        height: 188mm;
+        overflow: hidden;
+    }
+    .page:last-child {
+        page-break-after: auto;
+        break-after: auto;
+    }
+
+    /* ---------- Header ---------- */
+    .header {
+        display: flex;
+        justify-content: flex-start;
+        align-items: flex-start;
+        padding: 0 0 0 25px;
+        margin-bottom: 10px;
+        color: #000;
+        font-size: 11px;
+        line-height: 1.45;
+    }
+    .header .col-left  { width: 48%; }
+    .header .col-right { width: 52%; }
+    .header div { font-weight: normal; color: #000; }
+
+    .section-title {
+        font-weight: bold;
+        font-size: 10.5px;
+        margin: 10px 0 3px 0;
+    }
+
+    /* ---------- Table หน้า 1 ---------- */
+    table.data-table {
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+        font-size: 7.6px;
+        margin-bottom: 6px;
+    }
+    table.data-table th, table.data-table td {
+        border: 1px solid #7ea0d6;
+        padding: 2px 1px;
+        text-align: center;
+        overflow: hidden;
+    }
+    table.data-table thead th {
+        background: #dce8fb;
+        color: #1a3a8f;
+        font-weight: bold;
+    }
+    table.data-table td.time-col, table.data-table th.time-col {
+        font-weight: bold;
+        color: #1a3a8f;
+        background: #eef4fd;
+        width: 34px;
+    }
+    table.data-table td.all-col, table.data-table th:last-child {
+        width: 32px;
+    }
+    table.data-table tr.total-row td {
+        font-weight: bold;
+        background: #eef4fd;
+    }
+    table.data-table td.all-col {
+        font-weight: bold;
+        background: #f5f8fd;
+    }
+
+    /* ---------- Table หน้า 2: แยกตามประเภทรถ ---------- */
+    table.class-table {
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+        font-size: 7.2px;
+        margin-bottom: 6px;
+    }
+    table.class-table th, table.class-table td {
+        border: 1px solid #7ea0d6;
+        padding: 2px 1px;
+        text-align: center;
+        overflow: hidden;
+        white-space: nowrap;
+    }
+    table.class-table thead th {
+        background: #dce8fb;
+        color: #1a3a8f;
+        font-weight: bold;
+    }
+    table.class-table th:first-child,
+    table.class-table td:first-child {
+        width: 78px;
+        text-align: left;
+        padding-left: 4px;
+        font-weight: bold;
+        color: #1a3a8f;
+        background: #eef4fd;
+    }
+    table.class-table th:nth-last-child(-n+2),
+    table.class-table td:nth-last-child(-n+2) {
+        width: 34px;
+        font-weight: bold;
+        background: #f5f8fd;
+    }
+    table.class-table tbody tr:nth-last-child(-n+2) td {
+        font-weight: bold;
+        background: #eef4fd;
+    }
+
+    /* ---------- Table หน้า 3+: แยกตามช่องจราจร (รายชั่วโมง) ---------- */
+    table.lane-table {
+        width: 100%;
+        table-layout: fixed;
+        border-collapse: collapse;
+        font-size: 7.8px;
+        line-height: 1.2;
+        margin-bottom: 7px;
+    }
+    table.lane-table th, table.lane-table td {
+        border: 1px solid #7ea0d6;
+        padding: 1.4px 1px;
+        text-align: center;
+        overflow: hidden;
+        white-space: nowrap;
+    }
+    table.lane-table thead th {
+        background: #dce8fb;
+        color: #1a3a8f;
+        font-weight: bold;
+    }
+    table.lane-table th.type-h,
+    table.lane-table td.type-c {
+        width: 82px;
+    }
+    table.lane-table td.type-c {
+        text-align: right;
+        padding-right: 4px;
+        font-weight: bold;
+        color: #1a3a8f;
+        background: #eef4fd;
+    }
+    /* แถวสรุป PCU / Total (2 แถวสุดท้าย) */
+    table.lane-table tbody tr:nth-last-child(-n+2) td {
+        font-weight: bold;
+        background: #f5f8fd;
+    }
+    /* เส้นหนาคั่นระหว่างชั่วโมง (คอลัมน์สุดท้ายของแต่ละชั่วโมง) */
+    table.lane-table td.hsep { border-right: 1.5px solid #4a6db5; }
+
+    /* ---------- Chart ---------- */
+    .chart-wrap { text-align: center; margin-top: 6px; }
+    .chart-wrap img { width: auto; max-width: 100%; max-height: 60mm; }
+
+    .chart-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 8px;
+        gap: 10mm;
+    }
+    .chart-row .chart-bar { width: 58%; text-align: center; }
+    .chart-row .chart-pie { width: 38%; text-align: center; }
+    .chart-row img { width: auto; max-width: 100%; max-height: 62mm; }
+</style>
+</head>
+<body>
+
+{# ตารางแยกประเภทรถ (หน้า 2): rows = [[ชื่อ, [24 ค่า], All, PCU], ...] #}
+{% macro class_table(rows) %}
+<table class="class-table">
+    <thead>
+        <tr>
+            <th>TYPE</th>
+            {% for i in range(24) %}<th>{{ '%02d-%02d'|format(i, i + 1) }}</th>{% endfor %}
+            <th>All</th>
+            <th>PCU</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for r in rows %}
+        <tr>
+            <td>{{ r[0] }}</td>
+            {% for v in r[1] %}<td>{{ v }}</td>{% endfor %}
+            <td>{{ r[2] }}</td>
+            <td>{{ r[3] }}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endmacro %}
+
+{# ตารางแยกช่องจราจร 1 บล็อก: จำนวนคอลัมน์ L ปรับตามจำนวนช่องจริงของแต่ละจุด #}
+{% macro lane_block(b, cp) %}
+{% set ncol = cp.lane_cols|length %}
+<table class="lane-table">
+    <thead>
+        <tr>
+            <th rowspan="3" class="type-h">TYPE</th>
+            {% for h in b.hours %}<th colspan="{{ ncol }}">{{ h }}</th>{% endfor %}
+        </tr>
+        <tr>
+            {% for h in b.hours %}<th colspan="{{ cp.n_in }}">IN</th><th colspan="{{ cp.n_out }}">OUT</th>{% endfor %}
+        </tr>
+        <tr>
+            {% for h in b.hours %}{% for c in cp.lane_cols %}<th>{{ c }}</th>{% endfor %}{% endfor %}
+        </tr>
+    </thead>
+    <tbody>
+        {% for name, vals in b.rows %}
+        <tr>
+            <td class="type-c">{{ name }}</td>
+            {% for v in vals %}<td{% if loop.index % ncol == 0 %} class="hsep"{% endif %}>{{ v }}</td>{% endfor %}
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endmacro %}
+
+{# header ใช้ซ้ำทุกหน้า #}
+{% macro page_header(cp) %}
+<div class="header">
+    <div class="col-left">
+        <div>{{ org_line1 }}</div>
+        <div>{{ org_line2 }}</div>
+        <div>{{ org_line3 }}</div>
+    </div>
+    <div class="col-right">
+        <div>Report Volume &amp; Classification</div>
+        <div>จุดติดตั้ง : {{ cp.checkpoint_name }}</div>
+        <div>ถนน : {{ cp.road_name }}</div>
+        <div>วันที่ : {{ report_date_th }}</div>
+    </div>
+</div>
+{% endmacro %}
+
+{% for cp in checkpoints %}
+
+    <!-- ===== หน้า 1: ปริมาณจราจรแต่ละช่วงเวลา ===== -->
+    <div class="page">
+        {{ page_header(cp) }}
+
+        <div class="section-title">ปริมาณจราจรในแต่ละช่วงเวลา (Inbound) (คัน)</div>
+        {{ cp.inbound_table | safe }}
+
+        <div class="section-title">ปริมาณจราจรในแต่ละช่วงเวลา (Outbound) (คัน)</div>
+        {{ cp.outbound_table | safe }}
+
+        <div class="chart-wrap">
+            <img src="data:image/png;base64,{{ cp.chart_base64 }}">
+        </div>
+    </div>
+
+    <!-- ===== หน้า 2: แยกตามประเภทรถ + Bar/Pie Graph ===== -->
+    <div class="page">
+        {{ page_header(cp) }}
+
+        <div class="section-title">ปริมาณจราจรแยกตามประเภทรถในแต่ละช่วงเวลา (Inbound) (คัน)</div>
+        {{ class_table(cp.class_in) }}
+
+        <div class="section-title">ปริมาณจราจรแยกตามประเภทรถในแต่ละช่วงเวลา (Outbound) (คัน)</div>
+        {{ class_table(cp.class_out) }}
+
+        <div class="chart-row">
+            {% if cp.bar_chart_base64 %}
+            <div class="chart-bar">
+                <img src="data:image/png;base64,{{ cp.bar_chart_base64 }}">
+            </div>
+            {% endif %}
+            {% if cp.pie_chart_base64 %}
+            <div class="chart-pie">
+                <img src="data:image/png;base64,{{ cp.pie_chart_base64 }}">
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- ===== หน้า 3+: แยกตามช่องจราจร รายชั่วโมง (จำนวนหน้าปรับตามจำนวนช่อง) ===== -->
+    {% for page in cp.lane_pages %}
+    <div class="page">
+        {{ page_header(cp) }}
+
+        <div class="section-title">ปริมาณการจราจรแยกตามประเภทรถในแต่ละช่องจราจรรายวัน (แยกตามชั่วโมง){% if not loop.first %} (ต่อ){% endif %}</div>
+        {% for b in page %}{{ lane_block(b, cp) }}{% endfor %}
+    </div>
+    {% endfor %}
+
+{% endfor %}
+
+</body>
+</html>

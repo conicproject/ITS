@@ -3,6 +3,25 @@ import GenericFunction from "../../components/ui/GenericFunction";
 function AuthorizationFunction() {
   const items = [
     {
+      name: "MonitorVehicle",
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          width="34"
+          height="34"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 3l8 3.2v5.3c0 4.9-3.3 8.6-8 9.9-4.7-1.3-8-5-8-9.9V6.2z" />
+          <path d="M9 11.6l2.2 2.2L15.4 9.5" />
+        </svg>
+      ),
+      path: "/authorization/function/monitor-vehicle",
+    },
+    {
       name: "Blacklist",
       icon: (
         <svg

@@ -41,6 +41,28 @@ COLUMNS = [
     "vehicle_entry_exiting_status", "vehicle_is_slave", "row_key",
 ]
 
+# crossing.name จาก API -> checkpoint_id ในตาราง checkpoint
+# เทียบแบบไม่สนตัวพิมพ์ใหญ่เล็ก ช่องว่าง และขีด เช่น "BigC IN C2", "BIG-C ICD C1" -> "bigc"
+# เพิ่มจุดใหม่: เติมคู่ (คำที่พบในชื่อ, checkpoint_id) ที่นี่
+CROSSING_NAME_TO_CHECKPOINT_ID = (
+    ("sihaburanukit", 1),
+    ("bigc", 2),
+)
+_warned_crossing_names = set()
+
+
+def _resolve_crossing_id(crossing: dict):
+    """crossing.name มี 'Sihaburanukit' -> 1, มี 'BigC' -> 2, อื่น ๆ -> None (เตือนใน log ครั้งเดียวต่อชื่อ)"""
+    name = crossing.get("name") or ""
+    norm = name.lower().replace(" ", "").replace("-", "")
+    for key, checkpoint_id in CROSSING_NAME_TO_CHECKPOINT_ID:
+        if key in norm:
+            return checkpoint_id
+    if name and name not in _warned_crossing_names:
+        _warned_crossing_names.add(name)
+        logger.warning(f"Unknown crossing name, crossing_id left NULL: {name!r}")
+    return None
+
 
 def _parse_iso_dt(value):
     """'2026-08-13T10:18:57.818+07:00' -> aware datetime, or None."""
@@ -97,7 +119,7 @@ def _build_field_dict(rec: dict) -> dict:
 
     return {
         "pass_id": rec.get("passId"),
-        "crossing_id": None,  # no integer crossing id in the API payload
+        "crossing_id": _resolve_crossing_id(crossing),  # = checkpoint_id จาก crossing.name
         "crossing_index_code": rec.get("crossingIndexCode"),
         "lane_no": rec.get("laneNo"),
         "direction_index": rec.get("directionIndex"),

@@ -12,3 +12,6 @@ class VehicleService:
     
     def service_vehicle_5m(self, filters: dict = None):
         return self.repository.service_vehicle_5m(filters)
+
+    def get_last_pass_time(self):
+        return self.repository.get_last_pass_time()
